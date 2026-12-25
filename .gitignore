@@ -37,3 +37,6 @@ ds-bundle/
 
 # Impeccable local artifacts
 .impeccable/
+
+# Wrangler local state
+.wrangler/
