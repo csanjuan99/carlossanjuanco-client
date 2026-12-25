@@ -46,9 +46,11 @@ export async function run({
   ensureDir = (dir) => mkdirSync(dir, { recursive: true }),
   log = console.log,
   warn = console.warn,
+  // Fail the build instead of publishing stale content.
+  strict = process.env.CONTENT_STRICT === 'true',
 } = {}) {
   ensureDir(outDir)
-  let hadFailureWithoutSnapshot = false
+  let hadFatalFailure = false
 
   for (const locale of locales) {
     const filePath = path.join(outDir, `${locale}.json`)
@@ -58,16 +60,19 @@ export async function run({
       log(`[snapshot] wrote ${locale}.json`)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      if (fileExists(filePath)) {
+      if (strict) {
+        warn(`[snapshot] ERROR: failed to refresh "${locale}" snapshot (${message}); CONTENT_STRICT is true`)
+        hadFatalFailure = true
+      } else if (fileExists(filePath)) {
         warn(`[snapshot] WARNING: failed to refresh "${locale}" snapshot (${message}); reusing committed snapshot`)
       } else {
         warn(`[snapshot] ERROR: failed to fetch "${locale}" snapshot and no committed snapshot exists (${message})`)
-        hadFailureWithoutSnapshot = true
+        hadFatalFailure = true
       }
     }
   }
 
-  return hadFailureWithoutSnapshot ? 1 : 0
+  return hadFatalFailure ? 1 : 0
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

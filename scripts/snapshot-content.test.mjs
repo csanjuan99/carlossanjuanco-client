@@ -83,4 +83,32 @@ describe('snapshot-content run()', () => {
     expect(writeFile).not.toHaveBeenCalled()
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('ERROR'))
   })
+
+  it('exits non-zero when CONTENT_STRICT is true and a locale cannot be refreshed, despite a committed snapshot', async () => {
+    vi.stubEnv('CONTENT_STRICT', 'true')
+    const fetchImpl = vi.fn((url) =>
+      Promise.resolve(url.includes('locale=es') ? failedResponse(500) : jsonResponse({ data: {} })),
+    )
+    const writeFile = vi.fn()
+    const warn = vi.fn()
+
+    const exitCode = await run({
+      locales: ['es', 'en'],
+      strapiUrl: 'http://localhost:1337',
+      fetchImpl,
+      writeFile,
+      fileExists: vi.fn().mockReturnValue(true),
+      ensureDir: vi.fn(),
+      log: vi.fn(),
+      warn,
+      outDir: '/fake/out',
+    })
+
+    expect(exitCode).toBe(1)
+    // The healthy locale is still refreshed; the failed one is left untouched.
+    expect(writeFile).toHaveBeenCalledTimes(1)
+    expect(writeFile.mock.calls[0][0]).toContain('en.json')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('ERROR'))
+    vi.unstubAllEnvs()
+  })
 })
