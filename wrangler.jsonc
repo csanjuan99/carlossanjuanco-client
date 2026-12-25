@@ -7,5 +7,7 @@
     "directory": "./dist",
     // Unknown paths are client-side routes, not 404s.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Required by `wrangler preview`, even when empty.
+  "previews": {}
 }
